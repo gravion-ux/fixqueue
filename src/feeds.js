@@ -30,6 +30,7 @@ const MAX_REDIRECTS = 5;
  * @type {number}
  */
 const REQUEST_TIMEOUT_MS = 30_000;
+const MAX_FEED_BYTES = 20 * 1024 * 1024;
 
 /**
  * Perform a GET request with the Node https module, following redirects.
@@ -48,7 +49,12 @@ function httpsGet(url, redirects = 0) {
           reject(new Error(`too many redirects while fetching ${url}`));
           return;
         }
-        resolve(httpsGet(new URL(location, url).toString(), redirects + 1));
+        const next = new URL(location, url);
+        if (next.protocol !== 'https:') {
+          reject(new Error(`refusing non-HTTPS redirect while fetching ${url}`));
+          return;
+        }
+        resolve(httpsGet(next.toString(), redirects + 1));
         return;
       }
       if (status < 200 || status >= 300) {
@@ -57,7 +63,15 @@ function httpsGet(url, redirects = 0) {
         return;
       }
       const chunks = [];
-      response.on('data', (chunk) => chunks.push(chunk));
+      let received = 0;
+      response.on('data', (chunk) => {
+        received += chunk.length;
+        if (received > MAX_FEED_BYTES) {
+          request.destroy(new Error(`feed response exceeds ${MAX_FEED_BYTES} bytes`));
+          return;
+        }
+        chunks.push(chunk);
+      });
       response.on('end', () => resolve({ statusCode: status, body: Buffer.concat(chunks).toString('utf8') }));
     });
     request.setTimeout(REQUEST_TIMEOUT_MS, () => {

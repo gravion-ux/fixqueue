@@ -45,9 +45,19 @@ export function resolveCacheRoot(root, cwd = process.cwd()) {
  * @param {number|Date} [now] - Current time.
  * @returns {Promise<unknown|null>} The cached payload, or null on a miss.
  */
+const SAFE_ENTRY_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+
+function entryPath(root, name) {
+  if (typeof name !== 'string' || !SAFE_ENTRY_NAME.test(name) || name.includes('..')) {
+    throw new Error(`invalid cache entry name: ${name}`);
+  }
+  return join(root, `${name}.json`);
+}
+
 export async function readCache(root, name, ttlMs, now) {
   const current = toMs(now);
-  const path = join(root, `${name}.json`);
+  let path;
+  try { path = entryPath(root, name); } catch { return null; }
   let raw;
   try {
     raw = await readFile(path, 'utf8');
@@ -76,9 +86,10 @@ export async function readCache(root, name, ttlMs, now) {
  * @returns {Promise<void>} Resolves once the entry has been written.
  */
 export async function writeCache(root, name, data, now) {
+  const path = entryPath(root, name);
   await mkdir(root, { recursive: true });
   const payload = JSON.stringify({ fetchedAt: toMs(now), data }, null, 2);
-  await writeFile(join(root, `${name}.json`), `${payload}\n`, 'utf8');
+  await writeFile(path, `${payload}\n`, 'utf8');
 }
 
 /**

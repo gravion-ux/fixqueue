@@ -18,3 +18,4 @@ export {
 } from './suppress.js';
 export { readCache, writeCache, cacheStatus } from './cache.js';
 export { fetchKev, fetchEpss, loadEnrichment } from './feeds.js';
+export { proEnabled } from './pro.js';

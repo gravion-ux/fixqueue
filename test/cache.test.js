@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { readCache, writeCache, cacheStatus } from '../src/cache.js';
+import { proEnabled } from '../src/pro.js';
 
 const NOW = 1_760_000_000_000;
 
@@ -105,4 +106,22 @@ test('readCache rejects an entry whose fetchedAt is not a number', async () => {
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+
+test('cache entry names cannot traverse outside the cache root', async () => {
+  const root = await tempDir();
+  try {
+    await assert.rejects(() => writeCache(root, '../escape', {}, NOW), /invalid cache entry name/);
+    assert.equal(await readCache(root, '../escape', 60_000, NOW), null);
+    assert.equal(await readCache(root, 'a/b', 60_000, NOW), null);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('pro gate defaults off and needs explicit opt-in', () => {
+  assert.equal(proEnabled({}), false);
+  assert.equal(proEnabled({ FIXQUEUE_PRO: '1' }), true);
+  assert.equal(proEnabled({ FIXQUEUE_PRO: 'off' }), false);
 });
