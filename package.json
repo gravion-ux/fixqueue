@@ -1,6 +1,6 @@
 {
   "name": "fixqueue",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": false,
   "description": "Merge multiple security scanner outputs into one deduplicated, EPSS/KEV-enriched, prioritized fix queue.",
   "type": "module",
@@ -13,6 +13,9 @@
   "keywords": ["security", "vulnerability", "triage", "sarif", "epss", "cisa-kev", "appsec", "red-team"],
   "author": "Priyanshu Kumar Thakur (Gravion)",
   "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/gravion-ux/fixqueue.git" },
+  "homepage": "https://github.com/gravion-ux/fixqueue#readme",
+  "bugs": { "url": "https://github.com/gravion-ux/fixqueue/issues" },
   "engines": { "node": ">=18.0.0" },
   "files": ["src/", "README.md", "LICENSE"]
 }
